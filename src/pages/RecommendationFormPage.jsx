@@ -8,6 +8,7 @@ import {
   updateRecommendation,
 } from '../services/auditService'
 import {
+  extractCalendarDate,
   formatDisplayDate,
   getTodayDateString,
 } from '../utils/recommendationHelpers'
@@ -65,7 +66,7 @@ export function RecommendationFormPage() {
             department_id: record.department_id || '',
             assigned_person: record.assigned_person || '',
             priority: record.priority || 'Medium',
-            due_date: record.due_date || getTodayDateString(),
+            due_date: extractCalendarDate(record.due_date) || getTodayDateString(),
             status: record.status || 'Pending',
             notes: record.notes || '',
           })
@@ -144,10 +145,19 @@ export function RecommendationFormPage() {
     try {
       if (isEditing) {
         await updateRecommendation(id, payload)
+        navigate('/recommendations', {
+          state: {
+            successMessage: `Recommendation "${payload.reference_code}" updated successfully.`,
+          },
+        })
       } else {
         await createRecommendation(payload)
+        navigate('/recommendations', {
+          state: {
+            successMessage: `Recommendation "${payload.reference_code}" created successfully.`,
+          },
+        })
       }
-      navigate('/recommendations')
     } catch (err) {
       setError(err?.message || 'Unable to save recommendation.')
     } finally {
@@ -165,10 +175,10 @@ export function RecommendationFormPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <section className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+      <div className="pb-5 border-b border-slate-200/80">
         <Link
           to="/recommendations"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-blue-800 hover:text-blue-950"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-900"
         >
           <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
           <span>Back to Recommendations</span>
@@ -176,12 +186,12 @@ export function RecommendationFormPage() {
         <h1 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
           {isEditing ? 'Edit Audit Recommendation' : 'Add Audit Recommendation'}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-slate-500">
           {isEditing
             ? 'Update the recommendation details, responsible owner, or implementation status.'
-            : 'Record a new university audit finding and assign responsibility.'}
+            : 'Record a new university audit finding and assign departmental responsibility.'}
         </p>
-      </section>
+      </div>
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -193,11 +203,11 @@ export function RecommendationFormPage() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden"
+          className="bg-white rounded-xl border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden"
         >
           {/* Section 1: Finding Identification */}
-          <div className="p-5 sm:p-6 space-y-5 border-b border-slate-200">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-blue-800">
+          <div className="p-5 sm:p-6 space-y-5 border-b border-slate-100">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               1. Finding Identification
             </h2>
 
@@ -205,7 +215,7 @@ export function RecommendationFormPage() {
               <div className="min-w-0">
                 <label
                   htmlFor="reference_code"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
                 >
                   Reference Number <span className="text-red-500">*</span>
                 </label>
@@ -233,7 +243,7 @@ export function RecommendationFormPage() {
               <div className="sm:col-span-2 min-w-0">
                 <label
                   htmlFor="title"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
                 >
                   Recommendation Title <span className="text-red-500">*</span>
                 </label>
@@ -262,7 +272,7 @@ export function RecommendationFormPage() {
             <div>
               <label
                 htmlFor="description"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-xs font-medium text-slate-700 mb-1.5"
               >
                 Description
               </label>
@@ -279,8 +289,8 @@ export function RecommendationFormPage() {
           </div>
 
           {/* Section 2: Responsibility & Schedule */}
-          <div className="p-5 sm:p-6 space-y-5 border-b border-slate-200">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-blue-800">
+          <div className="p-5 sm:p-6 space-y-5 border-b border-slate-100">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               2. Responsibility, Priority &amp; Schedule
             </h2>
 
@@ -288,7 +298,7 @@ export function RecommendationFormPage() {
               <div className="min-w-0">
                 <label
                   htmlFor="department_id"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
                 >
                   Responsible Department
                 </label>
@@ -311,7 +321,7 @@ export function RecommendationFormPage() {
               <div className="min-w-0">
                 <label
                   htmlFor="assigned_person"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
                 >
                   Assigned Person <span className="text-red-500">*</span>
                 </label>
@@ -341,7 +351,7 @@ export function RecommendationFormPage() {
               <div className="min-w-0">
                 <label
                   htmlFor="priority"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
                 >
                   Priority Level
                 </label>
@@ -361,7 +371,7 @@ export function RecommendationFormPage() {
               <div className="min-w-0">
                 <label
                   htmlFor="due_date"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
                 >
                   Due Date <span className="text-red-500">*</span>
                 </label>
@@ -393,7 +403,7 @@ export function RecommendationFormPage() {
               <div className="min-w-0">
                 <label
                   htmlFor="status"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
                 >
                   Implementation Status
                 </label>
@@ -413,11 +423,11 @@ export function RecommendationFormPage() {
           </div>
 
           {/* Section 3: Follow-up Notes & Actions */}
-          <div className="p-5 sm:p-6 space-y-5 bg-slate-50/60">
+          <div className="p-5 sm:p-6 space-y-5 bg-slate-50/50">
             <div>
               <label
                 htmlFor="notes"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-xs font-medium text-slate-700 mb-1.5"
               >
                 Follow-up Notes
               </label>
@@ -435,14 +445,14 @@ export function RecommendationFormPage() {
             <div className="pt-2 flex flex-wrap items-center justify-end gap-3">
               <Link
                 to="/recommendations"
-                className="h-10 inline-flex items-center px-4 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                className="h-9 inline-flex items-center px-4 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 Cancel
               </Link>
               <button
                 type="submit"
                 disabled={saving}
-                className="h-10 inline-flex items-center gap-2 px-5 rounded-lg bg-[#0F2744] hover:bg-blue-900 text-white text-sm font-medium transition-colors disabled:opacity-50"
+                className="h-9 inline-flex items-center gap-2 px-4 rounded-lg bg-[#0F2744] hover:bg-[#17365D] text-white text-sm font-medium transition-colors disabled:opacity-50"
               >
                 <Save className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                 <span>

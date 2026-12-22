@@ -4,9 +4,9 @@ export function DepartmentProgressChart({ deptSummaries = [] }) {
   const hasAnyRecommendations = deptSummaries.some((dept) => dept.total > 0)
 
   return (
-    <div className="h-full bg-white rounded-xl border border-slate-200 p-5 shadow-xs break-inside-avoid flex flex-col min-w-0">
+    <div className="h-full bg-white rounded-xl border border-slate-200/90 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] print:break-inside-avoid flex flex-col min-w-0">
       <div className="pb-4 border-b border-slate-100">
-        <h2 className="text-base font-semibold text-slate-900">
+        <h2 className="text-sm font-semibold text-slate-900">
           Department Progress
         </h2>
         <p className="mt-0.5 text-xs text-slate-500">
@@ -43,13 +43,13 @@ export function DepartmentProgressChart({ deptSummaries = [] }) {
               <div key={dept.id} className="min-w-0">
                 <div className="flex items-start justify-between gap-2 text-xs min-w-0">
                   <div className="min-w-0 flex-1">
-                    <span className="font-semibold text-slate-800 break-words">
+                    <span className="font-medium text-slate-800 break-words">
                       {dept.name}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 tabular-nums">
                     {dept.overdue > 0 && (
-                      <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 font-medium leading-none">
+                      <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20 font-medium leading-none">
                         {dept.overdue} overdue
                       </span>
                     )}
@@ -59,7 +59,7 @@ export function DepartmentProgressChart({ deptSummaries = [] }) {
                   </div>
                 </div>
 
-                <div className="mt-2 h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
+                <div className="mt-2 h-2 w-full rounded-full bg-slate-100 overflow-hidden flex">
                   {dept.total > 0 && (
                     <>
                       <div

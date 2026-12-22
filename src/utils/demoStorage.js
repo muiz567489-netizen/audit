@@ -234,6 +234,36 @@ export function addDemoDepartment(payload) {
   return created
 }
 
+export function editDemoDepartment(id, payload) {
+  ensureDemoDataInitialized()
+  const departments = readJsonArray(DEMO_DEPARTMENTS_KEY) || []
+  const index = departments.findIndex((dept) => dept.id === id)
+
+  if (index === -1) {
+    throw new Error('Department not found.')
+  }
+
+  const trimmedName = (payload?.name || '').trim()
+  const duplicate = departments.some(
+    (dept) =>
+      dept.id !== id && dept.name.toLowerCase() === trimmedName.toLowerCase()
+  )
+  if (duplicate) {
+    throw new Error(`Department "${trimmedName}" already exists.`)
+  }
+
+  const updated = {
+    ...departments[index],
+    name: trimmedName,
+    head_name: payload?.head_name || null,
+  }
+
+  const next = [...departments]
+  next[index] = updated
+  writeJsonArray(DEMO_DEPARTMENTS_KEY, next)
+  return updated
+}
+
 export function removeDemoDepartment(id) {
   ensureDemoDataInitialized()
   const departments = readJsonArray(DEMO_DEPARTMENTS_KEY) || []

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { CheckCircle2, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { ConfirmModal } from '../components/common/ConfirmModal'
 import { PriorityBadge, StatusBadge } from '../components/common/StatusBadge'
 import {
   deleteRecommendation,
   fetchDepartments,
   fetchRecommendations,
+  updateRecommendation,
 } from '../services/auditService'
 import {
   formatDisplayDate,
@@ -14,16 +15,21 @@ import {
 } from '../utils/recommendationHelpers'
 
 export function RecommendationsPage() {
+  const location = useLocation()
   const [recommendations, setRecommendations] = useState([])
   const [departments, setDepartments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [successMessage, setSuccessMessage] = useState(
+    () => location.state?.successMessage || ''
+  )
 
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
   const [departmentFilter, setDepartmentFilter] = useState('All')
   const [priorityFilter, setPriorityFilter] = useState('All')
 
+  const [updatingStatusId, setUpdatingStatusId] = useState(null)
   const [targetToDelete, setTargetToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
 
@@ -67,7 +73,9 @@ export function RecommendationsPage() {
         return false
       }
 
-      if (
+      if (departmentFilter === '__unassigned__') {
+        if (item.department_id) return false
+      } else if (
         departmentFilter !== 'All' &&
         item.department_id !== departmentFilter
       ) {
@@ -115,17 +123,43 @@ export function RecommendationsPage() {
     setPriorityFilter('All')
   }
 
+  async function handleQuickStatusChange(item, nextStatus) {
+    if (item.status === nextStatus) return
+    setUpdatingStatusId(item.id)
+    setError('')
+    setSuccessMessage('')
+
+    try {
+      await updateRecommendation(item.id, { status: nextStatus })
+      setRecommendations((prev) =>
+        prev.map((rec) =>
+          rec.id === item.id ? { ...rec, status: nextStatus } : rec
+        )
+      )
+      setSuccessMessage(
+        `Status for ${item.reference_code} updated to "${nextStatus}".`
+      )
+    } catch (err) {
+      setError(err?.message || 'Failed to update recommendation status.')
+    } finally {
+      setUpdatingStatusId(null)
+    }
+  }
+
   async function handleConfirmDelete() {
     if (!targetToDelete) return
     setDeleting(true)
     setError('')
+    setSuccessMessage('')
 
     try {
       await deleteRecommendation(targetToDelete.id)
+      const deletedRef = targetToDelete.reference_code
       setRecommendations((prev) =>
         prev.filter((item) => item.id !== targetToDelete.id)
       )
       setTargetToDelete(null)
+      setSuccessMessage(`Recommendation "${deletedRef}" deleted.`)
     } catch (err) {
       setError(err?.message || 'Failed to delete recommendation.')
     } finally {
@@ -135,28 +169,45 @@ export function RecommendationsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <section className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Clean Page Header */}
+      <div className="pb-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-800">
-            Audit Register
-          </p>
-          <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
-            Audit Recommendations
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+            Recommendations
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Search, filter, update, and track audit recommendations across departments.
+          <p className="mt-1 text-sm text-slate-500">
+            Search, filter, update status, and manage audit recommendations across departments.
           </p>
         </div>
 
         <Link
           to="/recommendations/new"
-          className="h-10 inline-flex items-center justify-center gap-2 px-4 rounded-lg bg-[#0F2744] hover:bg-blue-900 text-white text-sm font-medium transition-colors shrink-0"
+          className="h-9 inline-flex items-center justify-center gap-2 px-3.5 rounded-lg bg-[#0F2744] hover:bg-[#17365D] text-white text-sm font-medium transition-colors shrink-0"
         >
           <Plus className="w-4 h-4 shrink-0" strokeWidth={1.75} />
           <span>Add Recommendation</span>
         </Link>
-      </section>
+      </div>
+
+      {successMessage && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CheckCircle2
+              className="w-4 h-4 text-emerald-600 shrink-0"
+              strokeWidth={1.75}
+            />
+            <span className="break-words">{successMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessMessage('')}
+            aria-label="Dismiss notification"
+            className="p-1 text-emerald-700 hover:text-emerald-900 shrink-0"
+          >
+            <X className="w-4 h-4" strokeWidth={1.75} />
+          </button>
+        </div>
+      )}
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -165,10 +216,13 @@ export function RecommendationsPage() {
       )}
 
       {/* Search and Filter Controls */}
-      <section className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+      <section className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
           <div className="sm:col-span-2 lg:col-span-5 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
+            <Search
+              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+              strokeWidth={1.75}
+            />
             <input
               type="text"
               value={searchTerm}
@@ -206,6 +260,7 @@ export function RecommendationsPage() {
                   {dept.name}
                 </option>
               ))}
+              <option value="__unassigned__">Unassigned</option>
             </select>
           </div>
 
@@ -226,8 +281,15 @@ export function RecommendationsPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1">
           <span>
-            Showing <strong className="font-semibold text-slate-800">{filteredRecommendations.length}</strong> of{' '}
-            <strong className="font-semibold text-slate-800">{recommendations.length}</strong> recommendation(s)
+            Showing{' '}
+            <strong className="font-semibold text-slate-800">
+              {filteredRecommendations.length}
+            </strong>{' '}
+            of{' '}
+            <strong className="font-semibold text-slate-800">
+              {recommendations.length}
+            </strong>{' '}
+            recommendation(s)
           </span>
           {hasActiveFilters && (
             <button
@@ -243,7 +305,7 @@ export function RecommendationsPage() {
       </section>
 
       {/* Recommendations Table */}
-      <section className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <section className="bg-white rounded-xl border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         {loading ? (
           <div className="p-12 text-center text-sm text-slate-500">
             Loading recommendations...
@@ -260,28 +322,33 @@ export function RecommendationsPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-xl">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <thead className="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
                 <tr>
-                  <th className="px-4 py-3.5 font-semibold whitespace-nowrap">Ref No.</th>
+                  <th className="px-4 py-3.5 font-semibold whitespace-nowrap">
+                    Ref No.
+                  </th>
                   <th className="px-4 py-3.5 font-semibold">Title</th>
                   <th className="px-4 py-3.5 font-semibold">Department</th>
                   <th className="px-4 py-3.5 font-semibold">Assigned Person</th>
                   <th className="px-4 py-3.5 font-semibold">Priority</th>
-                  <th className="px-4 py-3.5 font-semibold whitespace-nowrap">Due Date</th>
+                  <th className="px-4 py-3.5 font-semibold whitespace-nowrap">
+                    Due Date
+                  </th>
                   <th className="px-4 py-3.5 font-semibold">Status</th>
                   <th className="px-4 py-3.5 font-semibold text-right">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-100">
                 {filteredRecommendations.map((item) => {
                   const overdue = isRecommendationOverdue(item)
+                  const isUpdating = updatingStatusId === item.id
                   return (
-                    <tr key={item.id} className="hover:bg-blue-50/30">
-                      <td className="px-4 py-3.5 font-semibold text-blue-800 whitespace-nowrap">
+                    <tr key={item.id} className="hover:bg-slate-50/80">
+                      <td className="px-4 py-3.5 font-semibold text-blue-700 whitespace-nowrap">
                         {item.reference_code}
                       </td>
                       <td className="px-4 py-3.5 min-w-[220px] max-w-sm break-words">
@@ -294,10 +361,10 @@ export function RecommendationsPage() {
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 text-slate-700 min-w-[140px] break-words">
+                      <td className="px-4 py-3.5 text-slate-600 min-w-[140px] break-words">
                         {item.departments?.name || 'Unassigned'}
                       </td>
-                      <td className="px-4 py-3.5 text-slate-700 whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
                         {item.assigned_person}
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
@@ -311,13 +378,28 @@ export function RecommendationsPage() {
                         {formatDisplayDate(item.due_date)}
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
-                        <StatusBadge recommendation={item} />
+                        <div className="flex flex-col gap-1.5 items-start">
+                          <StatusBadge recommendation={item} />
+                          <select
+                            aria-label={`Update status for ${item.reference_code}`}
+                            disabled={isUpdating}
+                            value={item.status}
+                            onChange={(e) =>
+                              handleQuickStatusChange(item, e.target.value)
+                            }
+                            className="h-7 px-2 rounded-md border border-slate-200 bg-white text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-700 disabled:opacity-50"
+                          >
+                            <option value="Pending">Set: Pending</option>
+                            <option value="In Progress">Set: In Progress</option>
+                            <option value="Completed">Set: Completed</option>
+                          </select>
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap text-right">
                         <div className="inline-flex items-center gap-2">
                           <Link
                             to={`/recommendations/${item.id}/edit`}
-                            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-800 hover:border-blue-200 transition-colors"
+                            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                           >
                             <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
                             <span>Edit</span>

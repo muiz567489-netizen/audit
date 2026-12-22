@@ -85,44 +85,44 @@ export function DashboardPage() {
   if (loading) {
     return (
       <div className="py-16 text-center text-sm text-slate-500">
-        Loading dashboard data from Supabase...
+        Loading dashboard data...
       </div>
     )
   }
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <section className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Clean Enterprise Page Header */}
+      <div className="pb-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-800">
-            Information Systems Audit Overview
-          </p>
-          <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
-            Audit Dashboard
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+            Dashboard
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Monitor implementation status, department progress, and overdue audit recommendations.
+          <p className="mt-1 text-sm text-slate-500">
+            Overview of university audit recommendations, department progress, and overdue items.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link
             to="/reports"
-            className="h-10 inline-flex items-center justify-center gap-2 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors"
+            className="h-9 inline-flex items-center justify-center gap-2 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors"
           >
-            <FileBarChart2 className="w-4 h-4 text-blue-800 shrink-0" strokeWidth={1.75} />
+            <FileBarChart2
+              className="w-4 h-4 text-slate-600 shrink-0"
+              strokeWidth={1.75}
+            />
             <span>Follow-up Reports</span>
           </Link>
           <Link
             to="/recommendations/new"
-            className="h-10 inline-flex items-center justify-center gap-2 px-4 rounded-lg bg-[#0F2744] hover:bg-blue-900 text-white text-sm font-medium transition-colors"
+            className="h-9 inline-flex items-center justify-center gap-2 px-3.5 rounded-lg bg-[#0F2744] hover:bg-[#17365D] text-white text-sm font-medium transition-colors"
           >
             <Plus className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span>Add Recommendation</span>
           </Link>
         </div>
-      </section>
+      </div>
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -180,21 +180,21 @@ export function DashboardPage() {
       </section>
 
       {/* Action Required / Upcoming Deadlines Table */}
-      <section className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <section className="bg-white rounded-xl border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 rounded-t-xl">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-slate-900">
               Open &amp; Overdue Recommendations
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Prioritized by earliest due date for immediate audit follow-up
+              Prioritized by earliest due date for audit follow-up
             </p>
           </div>
           <Link
             to="/recommendations"
-            className="h-8 inline-flex items-center px-3 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-100 text-xs font-medium text-blue-800 transition-colors shrink-0"
+            className="h-8 inline-flex items-center px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors shrink-0"
           >
-            View All Recommendations
+            View All
           </Link>
         </div>
 
@@ -203,9 +203,9 @@ export function DashboardPage() {
             No open recommendations found. All items are completed or none have been added yet.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-b-xl">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <thead className="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
                 <tr>
                   <th className="px-4 py-3 font-semibold whitespace-nowrap">Ref No.</th>
                   <th className="px-4 py-3 font-semibold">Title</th>
@@ -216,12 +216,12 @@ export function DashboardPage() {
                   <th className="px-4 py-3 font-semibold">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-100">
                 {attentionItems.map((item) => {
                   const overdue = isRecommendationOverdue(item)
                   return (
-                    <tr key={item.id} className="hover:bg-blue-50/30">
-                      <td className="px-4 py-3.5 font-semibold text-blue-800 whitespace-nowrap">
+                    <tr key={item.id} className="hover:bg-slate-50/80">
+                      <td className="px-4 py-3.5 font-semibold text-blue-700 whitespace-nowrap">
                         <Link
                           to={`/recommendations/${item.id}/edit`}
                           className="hover:underline"
@@ -232,10 +232,10 @@ export function DashboardPage() {
                       <td className="px-4 py-3.5 font-medium text-slate-900 min-w-[200px] max-w-sm break-words">
                         {item.title}
                       </td>
-                      <td className="px-4 py-3.5 text-slate-700 min-w-[140px] break-words">
+                      <td className="px-4 py-3.5 text-slate-600 min-w-[140px] break-words">
                         {item.departments?.name || 'Unassigned'}
                       </td>
-                      <td className="px-4 py-3.5 text-slate-700 whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
                         {item.assigned_person}
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">

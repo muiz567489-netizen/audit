@@ -3,7 +3,6 @@ import {
   AlertCircle,
   CalendarClock,
   CheckCircle2,
-  ClipboardCheck,
   ClipboardList,
   Clock,
   FileSpreadsheet,
@@ -34,6 +33,7 @@ export function ReportsPage() {
   const [departments, setDepartments] = useState([])
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
+  const [exportMessage, setExportMessage] = useState('')
   const [error, setError] = useState('')
 
   const [searchTerm, setSearchTerm] = useState('')
@@ -94,9 +94,15 @@ export function ReportsPage() {
     const query = searchTerm.trim().toLowerCase()
 
     return recommendations.filter((item) => {
-      if (departmentFilter !== 'All' && item.department_id !== departmentFilter) {
+      if (departmentFilter === '__unassigned__') {
+        if (item.department_id) return false
+      } else if (
+        departmentFilter !== 'All' &&
+        item.department_id !== departmentFilter
+      ) {
         return false
       }
+
       if (statusFilter !== 'All' && item.status !== statusFilter) {
         return false
       }
@@ -155,6 +161,7 @@ export function ReportsPage() {
   async function handleExportExcel() {
     setExporting(true)
     setError('')
+    setExportMessage('')
     try {
       const { exportRecommendationsExcel } = await import(
         '../utils/excelReportExport'
@@ -164,6 +171,9 @@ export function ReportsPage() {
         departments,
         allRecommendations: recommendations,
       })
+      setExportMessage(
+        `Excel report exported (${filteredReportItems.length} recommendation row(s) + Department Summary).`
+      )
     } catch (err) {
       setError(err?.message || 'Failed to generate Excel report.')
     } finally {
@@ -179,73 +189,104 @@ export function ReportsPage() {
   if (loading) {
     return (
       <div className="py-16 text-center text-sm text-slate-500">
-        Generating Information Systems Audit report from Supabase...
+        Generating follow-up report...
       </div>
     )
   }
 
   return (
     <div className="space-y-6">
-      {/* Professional Report Header */}
-      <section className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden break-inside-avoid">
-        <div className="bg-[#0F2744] px-5 sm:px-6 py-5 text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-10 h-10 shrink-0 rounded-lg bg-blue-800/70 border border-sky-400/25 flex items-center justify-center text-sky-200">
-              <ClipboardCheck className="w-5 h-5" strokeWidth={1.75} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300 break-words">
-                University Information Systems Audit • Audit Recommendation Tracking System
-              </p>
-              <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-white break-words">
-                Audit Recommendation Follow-up Report
-              </h1>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-200">
-                <span className="inline-flex items-center gap-1.5">
-                  <CalendarClock className="w-3.5 h-3.5 text-sky-300 shrink-0" strokeWidth={1.75} />
-                  Report Date: <strong className="font-semibold text-white">{generatedDate}</strong>
-                </span>
-                <span>
-                  Generated: <strong className="font-semibold text-white">{generatedTimestamp}</strong>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0 print:hidden">
-            <button
-              type="button"
-              disabled={exporting || recommendations.length === 0}
-              onClick={handleExportExcel}
-              className="h-10 inline-flex items-center gap-2 px-4 rounded-lg border border-sky-400/30 bg-blue-800/80 hover:bg-blue-700 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <FileSpreadsheet className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-              <span>{exporting ? 'Exporting...' : 'Export Excel (.xlsx)'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="h-10 inline-flex items-center gap-2 px-4 rounded-lg bg-white hover:bg-blue-50 text-[#0F2744] text-sm font-semibold transition-colors"
-            >
-              <Printer className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-              <span>Print Report</span>
-            </button>
-          </div>
+      {/* Page Header & Export Actions */}
+      <div className="pb-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 print:hidden">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+            Follow-up Reports
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Executive compliance summaries, department progress analytics, and Excel/print exports.
+          </p>
         </div>
 
-        {/* Report Scope Bar */}
-        <div className="px-5 sm:px-6 py-3 bg-blue-50/60 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
-          <span>
-            Records Included: <strong className="font-semibold text-slate-900">{stats.total}</strong> total
-            recommendations across <strong className="font-semibold text-slate-900">{departments.length}</strong>{' '}
-            department(s)
-          </span>
-          <span>
-            Overall Implementation Rate:{' '}
-            <strong className="font-semibold text-emerald-700">{completedPct}%</strong>
-          </span>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            disabled={exporting || recommendations.length === 0}
+            onClick={handleExportExcel}
+            className="h-9 inline-flex items-center gap-2 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <FileSpreadsheet
+              className="w-4 h-4 text-emerald-700 shrink-0"
+              strokeWidth={1.75}
+            />
+            <span>{exporting ? 'Exporting...' : 'Export Excel (.xlsx)'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="h-9 inline-flex items-center gap-2 px-3.5 rounded-lg bg-[#0F2744] hover:bg-[#17365D] text-white text-sm font-medium transition-colors"
+          >
+            <Printer className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span>Print Report</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Printable Report Metadata Banner */}
+      <section className="bg-white rounded-xl border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden print:break-inside-avoid">
+        <div className="h-1 bg-[#0F2744]" />
+        <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded bg-[#0F2744] text-white text-[10px] font-bold tracking-wider">
+                ARTS
+              </span>
+              <span className="text-xs font-medium text-slate-500">
+                Audit Recommendation Tracking System
+              </span>
+            </div>
+            <h2 className="mt-1.5 text-base font-semibold text-slate-900">
+              Audit Recommendation Follow-up Report
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600 tabular-nums">
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarClock
+                className="w-3.5 h-3.5 text-slate-500 shrink-0"
+                strokeWidth={1.75}
+              />
+              Report Date: <strong className="font-semibold text-slate-900">{generatedDate}</strong>
+            </span>
+            <span>
+              Generated: <strong className="font-semibold text-slate-900">{generatedTimestamp}</strong>
+            </span>
+            <span>
+              Scope: <strong className="font-semibold text-slate-900">{stats.total}</strong> findings /{' '}
+              <strong className="font-semibold text-slate-900">{departments.length}</strong> dept(s)
+            </span>
+          </div>
         </div>
       </section>
+
+      {exportMessage && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800 flex items-center justify-between gap-3 print:hidden">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CheckCircle2
+              className="w-4 h-4 text-emerald-600 shrink-0"
+              strokeWidth={1.75}
+            />
+            <span>{exportMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setExportMessage('')}
+            aria-label="Dismiss notification"
+            className="p-1 text-emerald-700 hover:text-emerald-900 shrink-0"
+          >
+            <X className="w-4 h-4" strokeWidth={1.75} />
+          </button>
+        </div>
+      )}
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -254,7 +295,7 @@ export function ReportsPage() {
       )}
 
       {/* Summary KPI Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 break-inside-avoid">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 print:break-inside-avoid">
         <StatCard
           title="Total Recommendations"
           value={stats.total}
@@ -303,9 +344,9 @@ export function ReportsPage() {
       </section>
 
       {/* Department-wise Summary Table */}
-      <section className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden break-inside-avoid">
-        <div className="px-5 py-4 border-b border-slate-200">
-          <h2 className="text-base font-semibold text-slate-900">
+      <section className="bg-white rounded-xl border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] print:break-inside-avoid">
+        <div className="px-5 py-4 border-b border-slate-100 rounded-t-xl">
+          <h2 className="text-sm font-semibold text-slate-900">
             Department-wise Compliance Summary
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
@@ -313,9 +354,9 @@ export function ReportsPage() {
           </p>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-b-xl">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <thead className="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
               <tr>
                 <th className="px-4 py-3 font-semibold">Department</th>
                 <th className="px-4 py-3 font-semibold">Department Head</th>
@@ -331,7 +372,7 @@ export function ReportsPage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-slate-100">
               {deptSummaries.length === 0 ? (
                 <tr>
                   <td
@@ -345,7 +386,7 @@ export function ReportsPage() {
                 deptSummaries.map((dept) => {
                   const pct = computePercentage(dept.completed, dept.total)
                   return (
-                    <tr key={dept.id} className="hover:bg-blue-50/30">
+                    <tr key={dept.id} className="hover:bg-slate-50/80">
                       <td className="px-4 py-3 font-medium text-slate-900 min-w-[150px] break-words">
                         {dept.name}
                       </td>
@@ -358,7 +399,7 @@ export function ReportsPage() {
                       <td className="px-4 py-3 text-right text-amber-700 font-medium tabular-nums">
                         {dept.pending}
                       </td>
-                      <td className="px-4 py-3 text-right text-blue-800 font-medium tabular-nums">
+                      <td className="px-4 py-3 text-right text-blue-700 font-medium tabular-nums">
                         {dept.inProgress}
                       </td>
                       <td className="px-4 py-3 text-right text-emerald-700 font-medium tabular-nums">
@@ -376,7 +417,7 @@ export function ReportsPage() {
               )}
             </tbody>
             {deptSummaries.length > 0 && (
-              <tfoot className="bg-blue-50/50 border-t border-slate-200 text-xs font-semibold text-slate-800">
+              <tfoot className="bg-slate-50/90 border-t border-slate-200 text-xs font-semibold text-slate-800">
                 <tr>
                   <td className="px-4 py-3" colSpan={2}>
                     Total Across All Departments
@@ -387,7 +428,7 @@ export function ReportsPage() {
                   <td className="px-4 py-3 text-right text-amber-700 tabular-nums">
                     {stats.pending}
                   </td>
-                  <td className="px-4 py-3 text-right text-blue-800 tabular-nums">
+                  <td className="px-4 py-3 text-right text-blue-700 tabular-nums">
                     {stats.inProgress}
                   </td>
                   <td className="px-4 py-3 text-right text-emerald-700 tabular-nums">
@@ -407,11 +448,11 @@ export function ReportsPage() {
       </section>
 
       {/* Detailed Follow-up Report Table */}
-      <section className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 space-y-3">
+      <section className="bg-white rounded-xl border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="px-5 py-4 border-b border-slate-100 space-y-3 rounded-t-xl">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-slate-900">
                 Detailed Audit Follow-up Register
               </h2>
               <p className="mt-0.5 text-xs text-slate-500">
@@ -435,7 +476,10 @@ export function ReportsPage() {
           {/* Search and Filter Controls */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 print:hidden">
             <div className="sm:col-span-2 lg:col-span-4 relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
+              <Search
+                className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+                strokeWidth={1.75}
+              />
               <input
                 type="text"
                 value={searchTerm}
@@ -458,6 +502,7 @@ export function ReportsPage() {
                     {dept.name}
                   </option>
                 ))}
+                <option value="__unassigned__">Unassigned</option>
               </select>
             </div>
 
@@ -504,9 +549,9 @@ export function ReportsPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-b-xl">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <thead className="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
               <tr>
                 <th className="px-4 py-3 font-semibold whitespace-nowrap">Ref No.</th>
                 <th className="px-4 py-3 font-semibold">Recommendation</th>
@@ -518,7 +563,7 @@ export function ReportsPage() {
                 <th className="px-4 py-3 font-semibold">Follow-up Notes</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-slate-100">
               {filteredReportItems.length === 0 ? (
                 <tr>
                   <td
@@ -534,8 +579,8 @@ export function ReportsPage() {
                 filteredReportItems.map((item) => {
                   const overdue = isRecommendationOverdue(item)
                   return (
-                    <tr key={item.id} className="hover:bg-blue-50/30">
-                      <td className="px-4 py-3.5 font-semibold text-blue-800 whitespace-nowrap">
+                    <tr key={item.id} className="hover:bg-slate-50/80">
+                      <td className="px-4 py-3.5 font-semibold text-blue-700 whitespace-nowrap">
                         {item.reference_code}
                       </td>
                       <td className="px-4 py-3.5 min-w-[220px] max-w-sm break-words">
@@ -548,10 +593,10 @@ export function ReportsPage() {
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 text-slate-700 min-w-[140px] break-words">
+                      <td className="px-4 py-3.5 text-slate-600 min-w-[140px] break-words">
                         {item.departments?.name || 'Unassigned'}
                       </td>
-                      <td className="px-4 py-3.5 text-slate-700 whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
                         {item.assigned_person}
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">

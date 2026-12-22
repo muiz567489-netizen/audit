@@ -85,11 +85,16 @@ export async function buildAuditReportWorkbook({
     },
   })
 
+  const filterNote =
+    recommendations.length !== summarySource.length
+      ? `  |  Filtered Register: ${recommendations.length} of ${summarySource.length} records`
+      : ''
+
   applyBannerHeader(
     reportSheet,
     'J',
     'AUDIT RECOMMENDATION FOLLOW-UP REPORT',
-    `University Information Systems Audit  |  Report Generation Date: ${generatedAt}`
+    `University Information Systems Audit  |  Report Generation Date: ${generatedAt}${filterNote}`
   )
 
   // Summary Block (Rows 4-5)

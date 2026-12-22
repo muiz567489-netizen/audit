@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabaseClient'
 import {
   addDemoDepartment,
   addDemoRecommendation,
+  editDemoDepartment,
   editDemoRecommendation,
   getDemoDepartments,
   getDemoRecommendationById,
@@ -41,6 +42,22 @@ export async function createDepartment(payload) {
   const { data, error } = await supabase
     .from('departments')
     .insert([payload])
+    .select()
+    .single()
+
+  if (error) throw error
+  return data
+}
+
+export async function updateDepartment(id, payload) {
+  if (isDemoModeEnabled()) {
+    return editDemoDepartment(id, payload)
+  }
+  assertClient()
+  const { data, error } = await supabase
+    .from('departments')
+    .update(payload)
+    .eq('id', id)
     .select()
     .single()
 
